@@ -6,9 +6,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -27,7 +26,6 @@ model User {
   productRequests  ProductRequest[]
   productResponses ProductResponse[]
   auditLogs        AuditLog[]
-  tpcOrders        TPCOrder[]
 }
 
 model Pharmacy {
@@ -48,7 +46,6 @@ model Pharmacy {
   users           User[]
   dutySchedules   PharmacyDuty[]
   productResponses ProductResponse[]
-  tpcOrders       TPCOrder[]
 }
 
 // Pharmacies de garde hebdomadaires (import du fichier xlsx du Ministère)
