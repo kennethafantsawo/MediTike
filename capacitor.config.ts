@@ -5,7 +5,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  *
  * Mode hybride : l'APK charge l'app depuis l'URL Vercel (webview).
  * Avantages :
- * - Pas besoin d'export statique (préserve routes API + middleware)
+ * - Pas besoin d'export statique (préserve routes API + proxy)
  * - Mises à jour automatiques (pas besoin de republisher l'APK)
  * - L'APK est un wrapper natif avec accès aux fonctionnalités mobiles
  *

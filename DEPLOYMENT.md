@@ -8,7 +8,7 @@ Guide complet pour déployer MediTike en production.
 
 - Compte [Vercel](https://vercel.com) (gratuit)
 - Compte [Supabase](https://supabase.com) (free tier OK)
-- Node.js 18+ / Bun installé localement
+- Node.js 20.9+ (requis par Next.js 16) / Bun installé localement
 - Git
 
 ---

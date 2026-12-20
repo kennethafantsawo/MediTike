@@ -90,7 +90,7 @@ MediTike digitalise ce circuit :
 |---|---|
 | **Frontend** | Next.js 16 (App Router) + TypeScript 5 + Tailwind CSS 4 |
 | **UI** | shadcn/ui + Lucide Icons + Framer Motion |
-| **Backend** | API Routes Next.js + Middleware |
+| **Backend** | API Routes Next.js + Proxy |
 | **Base de données** | PostgreSQL (Supabase) + Prisma ORM |
 | **Stockage photos** | Supabase Storage (bucket privé, RLS) |
 | **Auth** | bcrypt (12 rounds) + sessions HMAC-SHA256 |
@@ -116,7 +116,7 @@ AppStat           → cache statistiques
 - ✅ Sessions cookies HTTP-only signées HMAC-SHA256
 - ✅ Photos auto-supprimées (72h après réponse, 7j sans réponse)
 - ✅ Bucket Storage privé avec RLS policies
-- ✅ URL admin secrète (32 caractères) via middleware
+- ✅ URL admin secrète (32 caractères) via proxy (`src/proxy.ts`)
 - ✅ Audit log de toutes les actions admin
 - ✅ Validation stricte des entrées (taille, type MIME)
 - ✅ HTTPS forcé en production (cookies Secure)
@@ -127,7 +127,7 @@ AppStat           → cache statistiques
 
 ### Prérequis
 
-- [Node.js](https://nodejs.org/) 18+ ou [Bun](https://bun.sh/)
+- [Node.js](https://nodejs.org/) 20.9+ (requis par Next.js 16) ou [Bun](https://bun.sh/)
 - [Git](https://git.com/)
 - Compte [Vercel](https://vercel.com/) (gratuit)
 - Compte [Supabase](https://supabase.com/) (gratuit)

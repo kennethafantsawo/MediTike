@@ -72,7 +72,7 @@ export function PushNotifications({ type }: PushNotificationsProps) {
 
       if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then((registration) => {
-          registration.showNotification(title, {
+          const options: NotificationOptions & { vibrate?: number[] } = {
             body,
             icon: "/logo.svg",
             badge: "/logo.svg",
@@ -81,7 +81,8 @@ export function PushNotifications({ type }: PushNotificationsProps) {
             tag: "meditike-push",
             requireInteraction: false,
             silent: false,
-          });
+          };
+          registration.showNotification(title, options);
           console.log("[PushNotifications] Notification système affichée via SW");
         }).catch((err) => {
           console.log("[PushNotifications] Erreur SW:", err);

@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 /**
- * Middleware MediTike — gère l'URL admin secrète.
+ * Proxy MediTike (Next.js 16 : proxy.ts remplace middleware.ts) — gère l'URL admin secrète.
  *
  * Au lieu d'avoir un chemin admin fixe (devinable), on utilise une variable
  * d'environnement MEDITIKE_ADMIN_PATH qui contient un chemin aléatoire.
  *
- * Le middleware intercepte toutes les requêtes et, si le chemin correspond
+ * Le proxy intercepte toutes les requêtes et, si le chemin correspond
  * à /{MEDITIKE_ADMIN_PATH}, rewrite vers /__admin (route interne).
  *
  * L'admin reste donc accessible uniquement via l'URL secrète, configurée
@@ -18,7 +18,7 @@ import type { NextRequest } from "next/server";
 const ADMIN_PATH = process.env.MEDITIKE_ADMIN_PATH || "admin-secret-dev-2024";
 const INTERNAL_ADMIN_ROUTE = "/admin-internal-9k3m2x7p";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Si le chemin correspond exactement à l'URL admin secrète

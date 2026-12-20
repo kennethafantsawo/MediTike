@@ -25,7 +25,7 @@ export async function POST() {
     }
     await setSession({
       userId: user.id,
-      role: user.role,
+      role: user.role as "client" | "pharmacist" | "admin",
       phone: user.phone,
       fullName: user.fullName ?? undefined,
       pharmacyId: user.pharmacyId ?? null,

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-/** GET /api/pharmacies — list all pharmacies, optional ?city= filter */
+/**
+ * GET /api/pharmacies — liste les pharmacies actives, filtre optionnel ?city= / ?district= / ?q=
+ *
+ * Aligné sur le schéma Prisma (Pharmacy + PharmacyDuty). Les champs absents du
+ * schéma (horaires d'ouverture, stock, 24/24) ne sont pas inventés : valeurs
+ * neutres (false / 0 / null) pour conserver la forme attendue par le client.
+ */
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -10,52 +16,56 @@ export async function GET(req: NextRequest) {
     const q = searchParams.get("q");
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
 
-    const where: any = {};
-    if (city && city !== "all") where.city = { contains: city };
-    if (district && district !== "all") where.district = { contains: district };
+    const where: any = { isActive: true };
+    if (city && city !== "all") where.city = { contains: city, mode: "insensitive" };
+    if (district && district !== "all") where.district = { contains: district, mode: "insensitive" };
     if (q) {
       where.OR = [
-        { name: { contains: q } },
-        { address: { contains: q } },
-        { district: { contains: q } },
-        { city: { contains: q } },
+        { name: { contains: q, mode: "insensitive" } },
+        { address: { contains: q, mode: "insensitive" } },
+        { district: { contains: q, mode: "insensitive" } },
+        { city: { contains: q, mode: "insensitive" } },
       ];
     }
 
-    const pharmacies = await db.pharmacy.findMany({
-      where,
-      take: limit,
-      orderBy: [{ isOpen24h: "desc" }, { name: "asc" }],
-      include: {
-        _count: { select: { stocks: { where: { inStock: true } } } },
-      },
-    });
+    const now = new Date();
+    const [pharmacies, duties] = await Promise.all([
+      db.pharmacy.findMany({
+        where,
+        take: limit,
+        orderBy: [{ name: "asc" }],
+      }),
+      db.pharmacyDuty.findMany({
+        where: {
+          pharmacyId: { not: null },
+          weekStart: { lte: now },
+          weekEnd: { gt: now },
+        },
+        select: { pharmacyId: true, weekStart: true, weekEnd: true },
+      }),
+    ]);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dutyMap = new Map<string, { isDay: boolean; startTime: string; endTime: string }>();
-    const duties = await db.dutySchedule.findMany({ where: { date: today } });
+    const dutyByPharmacy = new Map<string, { weekStart: Date; weekEnd: Date }>();
     for (const d of duties) {
-      dutyMap.set(d.pharmacyId, { isDay: d.isDay, startTime: d.startTime, endTime: d.endTime });
+      if (d.pharmacyId) dutyByPharmacy.set(d.pharmacyId, { weekStart: d.weekStart, weekEnd: d.weekEnd });
     }
 
     const result = pharmacies.map((p) => {
-      const duty = dutyMap.get(p.id);
+      const duty = dutyByPharmacy.get(p.id);
       return {
         id: p.id,
         name: p.name,
-        phone: p.phone,
+        phone: p.phone1,
         whatsapp: p.whatsapp,
-        address: p.address,
+        address: p.address ?? "",
         city: p.city,
-        district: p.district,
-        latitude: p.latitude,
-        longitude: p.longitude,
-        openingHours: p.openingHours,
-        isOpen24h: p.isOpen24h,
-        inStockCount: (p as any)._count?.stocks || 0,
+        district: p.district ?? undefined,
+        latitude: null,
+        longitude: null,
+        openingHours: null,
+        isOpen24h: false,
+        inStockCount: 0,
         onDuty: !!duty,
-        dutyShift: duty,
       };
     });
 

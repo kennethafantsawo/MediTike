@@ -45,7 +45,7 @@ export async function GET(
       return NextResponse.json({ error: "Fichier introuvable" }, { status: 404 });
     }
 
-    return new NextResponse(result.buffer, {
+    return new NextResponse(new Uint8Array(result.buffer), {
       headers: {
         "Content-Type": result.mimeType,
         "Cache-Control": "private, max-age=300",

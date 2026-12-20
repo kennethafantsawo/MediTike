@@ -66,7 +66,7 @@
 | 41 | Audit access control (session check sur toutes routes) | ✅ | Toutes routes API |
 | 42 | bcrypt 12 rounds | ✅ | auth/route.ts |
 | 43 | Photos auto-supprimées 72h/7j | ✅ | cron/cleanup |
-| 44 | URL admin secrète (middleware) | ✅ | middleware.ts |
+| 44 | URL admin secrète (proxy) | ✅ | proxy.ts |
 | 45 | Audit log admin | ✅ | admin-guard.ts |
 | 46 | Validation mots de passe forts | ✅ | helpers.ts |
 | 47 | HTTPS forcé (cookies Secure) | ✅ | session.ts |
