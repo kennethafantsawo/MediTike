@@ -135,7 +135,7 @@ export default function PrivacyPage() {
             <h3 className="font-display font-bold text-base mb-3 text-foreground">Contact</h3>
             <div className="space-y-2 text-sm">
               <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-emerald-600" /> +228 96 41 72 70</p>
-              <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-emerald-600" /> contact@meditike.tg</p>
+              <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-emerald-600" /> <a href="mailto:kennethafantsawo@gmail.com" className="hover:text-emerald-700 transition-colors">kennethafantsawo@gmail.com</a></p>
               <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-emerald-600" /> Lomé, Togo</p>
             </div>
           </div>

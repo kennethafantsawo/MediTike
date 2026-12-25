@@ -41,6 +41,7 @@ export function Footer() {
               Navigation
             </h4>
             <ul className="space-y-2 text-sm text-background/70">
+              <li><a href="#film" className="hover:text-background transition-colors">Le film</a></li>
               <li><a href="#features" className="hover:text-background transition-colors">Fonctionnalités</a></li>
               <li><a href="#garde" className="hover:text-background transition-colors">Pharmacies de garde</a></li>
               <li><a href="#comment" className="hover:text-background transition-colors">Comment ça marche</a></li>
@@ -73,7 +74,7 @@ export function Footer() {
               </li>
               <li className="flex items-start gap-2">
                 <Mail className="w-4 h-4 mt-0.5 text-emerald-400 shrink-0" />
-                <span>contact@meditike.tg</span>
+                <a href="mailto:kennethafantsawo@gmail.com" className="hover:text-background transition-colors">kennethafantsawo@gmail.com</a>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 mt-0.5 text-emerald-400 shrink-0" />

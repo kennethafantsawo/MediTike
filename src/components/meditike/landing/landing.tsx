@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, Clock, MapPin, ShieldCheck, Pill, ChevronRight, Sparkles, Smartphone, Lock, Phone, Mail, X, Search, Download } from "lucide-react";
+import { MessageCircle, Clock, MapPin, ShieldCheck, Pill, ChevronRight, Sparkles, Smartphone, Lock, Phone, Mail, X, Search, Download, Play, Film } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { GradientBlob, KenteDivider } from "@/components/brand/african-pattern";
 import { AuthModal } from "@/components/meditike/shared/auth-modal";
@@ -14,9 +14,17 @@ interface LandingProps {
 export function Landing({ onAuthed }: LandingProps) {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [filmPlaying, setFilmPlaying] = useState(false);
+  const filmRef = useRef<HTMLVideoElement>(null);
 
   const openLogin = () => { setAuthMode("login"); setAuthOpen(true); };
   const openRegister = () => { setAuthMode("register"); setAuthOpen(true); };
+  const playFilm = () => {
+    const v = filmRef.current;
+    if (!v) return;
+    if (v.ended || (v.duration && v.currentTime >= v.duration - 0.1)) v.currentTime = 0;
+    v.play().catch(() => {});
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -30,6 +38,7 @@ export function Landing({ onAuthed }: LandingProps) {
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <Logo size={32} />
           <nav className="hidden md:flex items-center gap-7">
+            <a href="#film" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">Le film</a>
             <a href="#comment" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">Comment ça marche</a>
             <a href="#garde" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">Pharmacies de garde</a>
             <a href="#securite" className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">Sécurité</a>
@@ -167,6 +176,72 @@ export function Landing({ onAuthed }: LandingProps) {
           </div>
         </section>
 
+        {/* FILM */}
+        <section id="film" className="relative py-16 sm:py-24 overflow-hidden">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-emerald-50/60 to-background" />
+          <div className="absolute top-10 -left-24 w-80 h-80 bg-emerald-300/20 rounded-full blur-3xl -z-10" />
+          <div className="absolute bottom-0 -right-24 w-80 h-80 bg-amber-300/20 rounded-full blur-3xl -z-10" />
+
+          <div className="max-w-5xl mx-auto px-5">
+            <div className="text-center mb-10">
+              <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/80 border border-amber-300/50 rounded-full text-xs font-bold text-amber-800 uppercase tracking-wider mb-4 shadow-sm">
+                <Film className="w-3.5 h-3.5" /> Le film · 30 secondes
+              </motion.div>
+              <motion.h2 initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
+                className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
+                MediTike, <span className="text-gradient-brand">en 30 secondes</span>
+              </motion.h2>
+              <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
+                className="mt-3 text-muted-foreground max-w-2xl mx-auto">
+                De la nuit à Lomé jusqu'à la pharmacie de garde : découvrez comment MediTike vous accompagne, étape par étape.
+              </motion.p>
+            </div>
+
+            <motion.div initial={{ opacity: 0, y: 24, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.1, type: "spring", damping: 22 }}
+              className="relative mx-auto max-w-4xl rounded-3xl sm:rounded-[2rem] overflow-hidden bg-emerald-950 border border-white/10 ring-1 ring-emerald-900/10 shadow-2xl shadow-emerald-900/30">
+              <div className="relative aspect-video">
+                <video
+                  ref={filmRef}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  src="/video/meditike-film-30s.mp4"
+                  poster="/video/meditike-film-30s-poster.jpg"
+                  preload="none"
+                  playsInline
+                  controls={filmPlaying}
+                  onPlay={() => setFilmPlaying(true)}
+                  onPause={() => setFilmPlaying(false)}
+                  onEnded={() => setFilmPlaying(false)}
+                  aria-label="Film explicatif MediTike (30 secondes)"
+                />
+                {!filmPlaying && (
+                  <button
+                    type="button"
+                    onClick={playFilm}
+                    aria-label="Lire le film MediTike (30 secondes)"
+                    className="group absolute inset-0 flex items-center justify-center bg-gradient-to-t from-emerald-950/70 via-emerald-950/10 to-emerald-950/30 transition-colors hover:from-emerald-950/60"
+                  >
+                    <span className="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full brand-gradient text-white shadow-2xl shadow-emerald-950/60 ring-8 ring-white/15 transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
+                      <span className="absolute inset-0 rounded-full brand-gradient opacity-40 animate-ping" />
+                      <Play className="relative w-8 h-8 sm:w-10 sm:h-10 ml-1" fill="currentColor" />
+                    </span>
+                  </button>
+                )}
+                {!filmPlaying && (
+                  <div className="pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-6 flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 backdrop-blur border border-white/15 text-white/90 text-[11px] font-bold uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 pulse-glow" /> Film MediTike
+                  </div>
+                )}
+              </div>
+            </motion.div>
+
+            <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
+              className="mt-5 text-center text-xs text-muted-foreground">
+              30 secondes · avec voix et musique · à regarder avec le son
+            </motion.p>
+          </div>
+        </section>
+
         {/* COMMENT ÇA MARCHE */}
         <section id="comment" className="relative py-20 sm:py-28 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white overflow-hidden">
           <div className="absolute -top-32 -right-32 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl" />
@@ -272,6 +347,7 @@ export function Landing({ onAuthed }: LandingProps) {
             <div>
               <h4 className="font-display font-bold text-sm uppercase tracking-wider mb-3 text-amber-300">Navigation</h4>
               <ul className="space-y-2 text-sm text-background/70">
+                <li><a href="#film" className="hover:text-background">Le film</a></li>
                 <li><a href="#comment" className="hover:text-background">Comment ça marche</a></li>
                 <li><a href="#garde" className="hover:text-background">Pharmacies de garde</a></li>
                 <li><a href="#securite" className="hover:text-background">Sécurité</a></li>
@@ -286,7 +362,7 @@ export function Landing({ onAuthed }: LandingProps) {
                 </li>
                 <li className="flex items-center gap-2">
                   <Mail className="w-3.5 h-3.5 text-amber-300" />
-                  <span>contact@meditike.tg</span>
+                  <a href="mailto:kennethafantsawo@gmail.com" className="hover:text-background transition-colors">kennethafantsawo@gmail.com</a>
                 </li>
                 <li className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-amber-300" />

@@ -308,7 +308,7 @@ Connectez-vous à l'admin (`https://votre-domaine.com/[MEDITIKE_ADMIN_PATH]`) av
 
 ## 📞 Support
 
-Pour toute question: `contact@meditike.tg`
+Pour toute question: `kennethafantsawo@gmail.com`
 
 ---
 

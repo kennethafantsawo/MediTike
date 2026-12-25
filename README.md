@@ -296,7 +296,7 @@ MediTike/
 ## 📞 Contact
 
 - **Téléphone** : +228 96 41 72 70
-- **Email** : contact@meditike.tg
+- **Email** : kennethafantsawo@gmail.com
 - **Localisation** : Lomé, Togo
 
 ---

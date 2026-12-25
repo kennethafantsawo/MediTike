@@ -39,6 +39,10 @@ self.addEventListener("activate", (event) => {
 // ─── FETCH : stratégies de cache ───────────────────────────────
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  // Vidéos : toujours réseau, jamais mises en cache (flux Range / 206)
+  if (request.destination === "video" || request.url.includes("/video/") || request.headers.has("range")) {
+    return;
+  }
   if (request.url.includes("/api/")) {
     // API : network-first (sauf /api/duty en cache-first)
     if (request.url.includes("/api/duty") && request.method === "GET") {

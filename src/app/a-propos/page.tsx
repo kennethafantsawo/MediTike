@@ -176,7 +176,7 @@ export default function AboutPage() {
               <h3 className="font-display font-bold text-xl mb-4 text-center">Contact du porteur de projet</h3>
               <div className="grid sm:grid-cols-3 gap-4">
                 <ContactCard icon={Phone} label="Téléphone" value="+228 96 41 72 70" href="tel:+22896417270" />
-                <ContactCard icon={Mail} label="Email" value="contact@meditike.tg" href="mailto:contact@meditike.tg" />
+                <ContactCard icon={Mail} label="Email" value="kennethafantsawo@gmail.com" href="mailto:kennethafantsawo@gmail.com" />
                 <ContactCard icon={MapPin} label="Localisation" value="Lomé, Togo" />
               </div>
             </div>
