@@ -106,10 +106,10 @@ export function parseDutyXlsx(filePath: string, originalFileName?: string): Pars
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i] || [];
+    // Détection semaine : peut être en colonne A (nouveau format) OU colonne B (ancien format)
+    const colA = cleanText(row[0]);
     const colB = cleanText(row[1]);
-
-    // Détection ligne semaine
-    const weekInfo = detectWeekLine(colB || "");
+    const weekInfo = detectWeekLine(colA || "") || detectWeekLine(colB || "");
     if (weekInfo) {
       if (currentWeek && currentWeek.pharmacies.length > 0) {
         weeks.push(currentWeek);
@@ -125,20 +125,42 @@ export function parseDutyXlsx(filePath: string, originalFileName?: string): Pars
 
     // Si on est dans une semaine et qu'on a une ligne avec nom pharmacie + téléphone
     if (currentWeek) {
-      const name = cleanText(row[0]);
-      const address = cleanText(row[1]);
-      const phone1 = cleanPhone(row[2]);
-      const phone2 = cleanPhone(row[3]);
+      // Détection du format : nouveau (numéro en col0) vs ancien (nom en col0)
+      // Nouveau format 2027: col0=N° (nombre), col1=nom, col2=adresse, col3=tel1, col4=tel2
+      // Ancien format 2026: col0=nom, col1=adresse, col2=tel1, col3=tel2
+      const col0 = cleanText(row[0]);
+      const isNewFormat = col0 !== null && /^\d+$/.test(col0) && cleanText(row[1]) !== null;
+
+      let name: string | null;
+      let address: string | null;
+      let phone1: string | null;
+      let phone2: string | null;
+
+      if (isNewFormat) {
+        // Nouveau format 2027 (numéro en première colonne)
+        name = cleanText(row[1]);
+        address = cleanText(row[2]);
+        phone1 = cleanPhone(row[3]);
+        phone2 = cleanPhone(row[4]);
+      } else {
+        // Ancien format 2026
+        name = cleanText(row[0]);
+        address = cleanText(row[1]);
+        phone1 = cleanPhone(row[2]);
+        phone2 = cleanPhone(row[3]);
+      }
 
       // Ignorer en-têtes de section et lignes institutionnelles
       if (!name) continue;
       if (name.toUpperCase() === "PHARMACIES") continue;
+      if (name.toUpperCase() === "N°") continue;
       if (name.startsWith("SECRETARIAT") || name.startsWith("DIRECTION") || name.startsWith("No ")) continue;
       if (name.startsWith("---")) continue;
       // Doit avoir au moins un téléphone OU une adresse
       if (!phone1 && !phone2 && !address) continue;
       // Filtrer les lignes qui sont des intitulés administratifs
       if (name.includes("MINISTERE") || name.includes("REPUBLIQUE")) continue;
+      if (name.includes("TOUR DE GARDE") || name.includes("Semestre")) continue;
 
       currentWeek.pharmacies.push({
         name,
