@@ -21,6 +21,8 @@ const config: CapacitorConfig = {
     url: "https://medi-tike.vercel.app",
     cleartext: false,
     androidScheme: "https",
+    // ─── Sécurité : navigation restreinte au domaine Vercel uniquement ───
+    allowNavigation: ["medi-tike.vercel.app", "*.vercel.app"],
   },
   android: {
     allowMixedContent: false,
