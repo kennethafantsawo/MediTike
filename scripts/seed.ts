@@ -22,7 +22,8 @@ async function main() {
 
   // 1. Admin par défaut
   const adminPhone = "+22890000001";
-  const adminPassword = "AdminMediTike2024!";
+  // Mot de passe de seed : SEED_ADMIN_PASSWORD en environnement non interactif (jamais un secret de production).
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "AdminMediTike2024!";
   let admin = await db.user.findUnique({ where: { phone: adminPhone } });
   if (!admin) {
     const passwordHash = await bcrypt.hash(adminPassword, 12);
@@ -93,7 +94,7 @@ async function main() {
       city: "Lomé",
       district: "Tokoin",
       pharmacistPhone: "+22822254545",
-      pharmacistPassword: "Pharma2024!",
+      pharmacistPassword: process.env.SEED_PHARMACIST_PASSWORD || "Pharma2024!",
       pharmacistFullName: "Pharmacien Tokoin",
     },
     {
@@ -105,7 +106,7 @@ async function main() {
       city: "Lomé",
       district: "Centre-ville",
       pharmacistPhone: "+22822120000",
-      pharmacistPassword: "Pharma2024!",
+      pharmacistPassword: process.env.SEED_PHARMACIST_PASSWORD || "Pharma2024!",
       pharmacistFullName: "Pharmacien Centrale",
     },
   ];

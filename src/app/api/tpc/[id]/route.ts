@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/meditike/session";
 import { sanitizeRequestBody, containsInjection } from "@/lib/meditike/sanitizer";
+import { getSessionSecret } from "@/lib/meditike/env";
 import crypto from "crypto";
 
 /**
@@ -204,20 +205,15 @@ export async function PATCH(
         paymentMethod,
       };
 
-      // Si Mobile Money, une preuve est requise (uploadée séparément via upload-payment)
-      if (paymentMethod === "mobile_money") {
-        // La preuve doit être uploadée via /api/tpc/[id]/upload-payment AVANT
-        // Ici on accepte paymentProofFilename optionnel (uploadé juste avant)
-        if (body.paymentProofFilename) {
-          updateData.paymentProofFilename = body.paymentProofFilename;
-          updateData.paymentProofMime = body.paymentProofMime || null;
-          updateData.paymentProofSize = body.paymentProofSize || null;
-        } else if (!order.paymentProofFilename) {
-          return NextResponse.json(
-            { error: "Preuve de paiement requise pour Mobile Money" },
-            { status: 400 }
-          );
-        }
+      // Si Mobile Money, une preuve est requise : elle est OBLIGATOIREMENT déposée via
+      // /api/tpc/[id]/upload-payment (contrôle de taille/MIME/magic bytes) qui l'enregistre
+      // sur la commande. Le corps de cette requête ne peut pas désigner un fichier :
+      // jamais confiance à un nom de fichier fourni par le client.
+      if (paymentMethod === "mobile_money" && !order.paymentProofFilename) {
+        return NextResponse.json(
+          { error: "Preuve de paiement requise pour Mobile Money (téléversez-la d'abord)." },
+          { status: 400 }
+        );
       }
 
       const updated = await db.tPCOrder.update({
@@ -384,9 +380,8 @@ export async function PATCH(
 
 // Helper local pour utilisation dans d'autres modules (signature numérique du reçu)
 export function computeReceiptSignature(receiptNumber: string): string {
-  const secret =
-    process.env.MEDITIKE_SESSION_SECRET ||
-    "meditike-dev-secret-change-in-production-please-use-strong-secret-2024";
+  const secret = getSessionSecret();
+  if (!secret) throw new Error("Secret de session non configuré (MEDITIKE_SESSION_SECRET)");
   return crypto
     .createHmac("sha256", secret)
     .update(receiptNumber)

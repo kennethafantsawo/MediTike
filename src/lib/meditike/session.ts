@@ -1,59 +1,44 @@
 /**
  * Session sécurisée — cookies HTTP-only signés HMAC-SHA256.
- * Standard de sécurité: cookies SameSite=Lax, Secure en production, httpOnly.
+ * Standard: cookies SameSite=Lax, Secure en production, httpOnly.
  *
- * Améliorations P2 audit:
  * - Rotation des clés : clé actuelle + clé précédente (grace period)
  * - Expiration intégrée au token (24h, refresh automatique)
- * - Détection de réutilisation de token (replay attack)
+ * - Liaison au compte : le token porte l'empreinte du mot de passe et le rôle ;
+ *   un mot de passe changé, un compte désactivé ou un rôle modifié invalide
+ *   immédiatement la session (vérifié en base à chaque lecture).
+ * - En production, aucun secret de repli (voir lib/meditike/env.ts).
  */
 import { cookies } from "next/headers";
 import crypto from "crypto";
-
-// Clé actuelle + clé précédente pour rotation sans coupure
-const CURRENT_SECRET =
-  process.env.MEDITIKE_SESSION_SECRET ||
-  "meditike-dev-secret-change-in-production-please-use-strong-secret-2024";
-const PREVIOUS_SECRET =
-  process.env.MEDITIKE_SESSION_SECRET_PREV || null; // Clé précédente pendant rotation
+import { db } from "@/lib/db";
+import { getSessionSecret, getPreviousSessionSecret } from "@/lib/meditike/env";
 
 const TOKEN_TTL = 24 * 60 * 60; // 24 heures (en secondes)
+const REFRESH_BELOW = 60 * 60; // renouveler si < 1h restante
+const PW_PRINT_LEN = 16; // longueur de l'empreinte du hash stockée dans le token
+
+export type SessionRole = "client" | "pharmacist" | "admin";
 
 export interface SessionPayload {
   userId: string;
-  role: "client" | "pharmacist" | "admin";
+  role: SessionRole;
   phone: string;
   fullName?: string;
   pharmacyId?: string | null;
+  /** Empreinte du hash du mot de passe (liaison au compte) */
+  pw?: string;
   issuedAt: number; // timestamp de création
   expiresAt: number; // timestamp d'expiration
 }
 
-function sign(payload: SessionPayload, secret: string = CURRENT_SECRET): string {
+const pwPrint = (passwordHash: string) => passwordHash.slice(0, PW_PRINT_LEN);
+
+function sign(payload: SessionPayload, secret: string): string {
+  if (!secret) throw new Error("Secret de session non configuré (MEDITIKE_SESSION_SECRET).");
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(data).digest("base64url");
   return `${data}.${sig}`;
-}
-
-function verify(token: string): SessionPayload | null {
-  try {
-    const [data, sig] = token.split(".");
-    if (!data || !sig) return null;
-
-    // Essayer d'abord avec la clé actuelle
-    let payload = verifyWithKey(data, sig, CURRENT_SECRET);
-    if (payload) return checkExpiry(payload);
-
-    // Si échec et clé précédente existe, essayer avec (grace period rotation)
-    if (PREVIOUS_SECRET) {
-      payload = verifyWithKey(data, sig, PREVIOUS_SECRET);
-      if (payload) return checkExpiry(payload);
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 function verifyWithKey(data: string, sig: string, secret: string): SessionPayload | null {
@@ -61,41 +46,97 @@ function verifyWithKey(data: string, sig: string, secret: string): SessionPayloa
     const expectedSig = crypto.createHmac("sha256", secret).update(data).digest("base64url");
     if (sig.length !== expectedSig.length) return null;
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
-    return JSON.parse(Buffer.from(data, "base64url").toString("utf-8")) as SessionPayload;
+    const payload = JSON.parse(Buffer.from(data, "base64url").toString("utf-8")) as SessionPayload;
+    if (typeof payload?.userId !== "string" || typeof payload?.expiresAt !== "number") return null;
+    return payload;
   } catch {
     return null;
   }
 }
 
-function checkExpiry(payload: SessionPayload): SessionPayload | null {
-  const now = Math.floor(Date.now() / 1000);
-  if (payload.expiresAt && payload.expiresAt < now) {
-    return null; // Token expiré
+function verify(token: string): SessionPayload | null {
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return null;
+  const current = getSessionSecret();
+  let payload = current ? verifyWithKey(data, sig, current) : null;
+  if (!payload) {
+    const previous = getPreviousSessionSecret();
+    if (!previous) return null;
+    payload = verifyWithKey(data, sig, previous);
+    if (!payload) return null;
   }
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.expiresAt < now) return null; // Token expiré
   return payload;
 }
 
 const COOKIE_NAME = "mt_session";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 jours (cookie)
+const COOKIE_MAX_AGE = TOKEN_TTL; // cookie aligné sur la durée du token (24h)
 
-export async function setSession(payload: Omit<SessionPayload, "issuedAt" | "expiresAt">) {
-  const now = Math.floor(Date.now() / 1000);
-  const fullPayload: SessionPayload = {
-    ...payload,
-    issuedAt: now,
-    expiresAt: now + TOKEN_TTL, // Token expire en 24h
-  };
-
+async function writeCookie(token: string) {
   const store = await cookies();
   store.set({
     name: COOKIE_NAME,
-    value: sign(fullPayload),
+    value: token,
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: COOKIE_MAX_AGE,
     path: "/",
   });
+}
+
+/**
+ * Crée la session à partir de l'état ACTUEL du compte en base (rôle, activation,
+ * empreinte du mot de passe) : les données fournies par l'appelant ne font foi que
+ * pour l'identifiant et le nom.
+ */
+export async function setSession(payload: Omit<SessionPayload, "issuedAt" | "expiresAt" | "pw" | "role"> & { role?: SessionRole }) {
+  const user = await db.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, role: true, phone: true, fullName: true, pharmacyId: true, passwordHash: true, isActive: true },
+  });
+  if (!user || user.isActive === false) {
+    throw new Error("Compte indisponible");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const fullPayload: SessionPayload = {
+    userId: user.id,
+    role: (user.role === "admin" || user.role === "pharmacist" ? user.role : "client"),
+    phone: user.phone,
+    fullName: user.fullName ?? undefined,
+    pharmacyId: user.pharmacyId ?? null,
+    pw: pwPrint(user.passwordHash),
+    issuedAt: now,
+    expiresAt: now + TOKEN_TTL,
+  };
+  await writeCookie(sign(fullPayload, getSessionSecret()));
+}
+
+/** Recharge l'état du compte et refuse la session si elle n'est plus valable. */
+async function validateAgainstDb(payload: SessionPayload): Promise<SessionPayload | null> {
+  const user = await db.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, role: true, phone: true, fullName: true, pharmacyId: true, passwordHash: true, isActive: true },
+  });
+  const role = user && (user.role === "admin" || user.role === "pharmacist") ? user.role : user ? "client" : null;
+  if (
+    !user ||
+    user.isActive === false ||
+    role !== payload.role ||
+    (payload.pw !== undefined && payload.pw !== pwPrint(user.passwordHash))
+  ) {
+    await clearSession();
+    return null;
+  }
+  return {
+    ...payload,
+    role,
+    phone: user.phone,
+    fullName: user.fullName ?? undefined,
+    pharmacyId: user.pharmacyId ?? null,
+    pw: pwPrint(user.passwordHash),
+  };
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
@@ -106,28 +147,21 @@ export async function getSession(): Promise<SessionPayload | null> {
   const payload = verify(token);
   if (!payload) return null;
 
+  const bound = await validateAgainstDb(payload);
+  if (!bound) return null;
+
   // Auto-refresh : si le token expire dans moins de 1h, le renouveler
   const now = Math.floor(Date.now() / 1000);
-  if (payload.expiresAt - now < 3600) {
-    const refreshedPayload: SessionPayload = {
-      ...payload,
-      issuedAt: now,
-      expiresAt: now + TOKEN_TTL,
-    };
-    const store2 = await cookies();
-    store2.set({
-      name: COOKIE_NAME,
-      value: sign(refreshedPayload),
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: COOKIE_MAX_AGE,
-      path: "/",
-    });
-    return refreshedPayload;
+  if (bound.expiresAt - now < REFRESH_BELOW) {
+    const refreshed: SessionPayload = { ...bound, issuedAt: now, expiresAt: now + TOKEN_TTL };
+    try {
+      await writeCookie(sign(refreshed, getSessionSecret()));
+    } catch {
+      // secret non configuré : on continue avec le token valide jusqu'à expiration
+    }
+    return refreshed;
   }
-
-  return payload;
+  return bound;
 }
 
 export async function clearSession() {
@@ -149,7 +183,7 @@ export function getClientIP(req: Request): string {
  *
  * 1. Générer une nouvelle clé : openssl rand -hex 32
  * 2. Définir MEDITIKE_SESSION_SECRET_PREV = ancienne valeur de MEDITIKE_SESSION_SECRET
- * 3. Définir MEDITIKE_SESSION_SECRET = nouvelle clé
+ * 3. Définir MEDITIKE_SESSION_SECRET = nouvelle clé (>= 32 caractères)
  * 4. Déployer — les anciens tokens restent valides (grace period) jusqu'à expiration
  * 5. Après 24h (TTL), supprimer MEDITIKE_SESSION_SECRET_PREV
  *

@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin, logAdminAction } from "@/lib/meditike/admin-guard";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
 import { parseDutyFile, ParsedDutyFile } from "@/lib/meditike/duty-parser";
-import { UPLOADS_DIR } from "@/lib/meditike/config";
+import { UPLOADS_DIR, MAX_IMPORT_SIZE } from "@/lib/meditike/config";
 import fs from "fs/promises";
 import path from "path";
+
+/** Coupe et nettoie une chaîne importée (contrôle des caractères, longueur max). */
+function clip(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const v = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return v || null;
+}
 
 /**
  * POST /api/admin/import — importe un fichier xlsx ou json de pharmacies de garde
@@ -23,8 +31,10 @@ import path from "path";
  *            pharmaciesUpdated, duplicatesIgnored, errors[] }
  */
 export async function POST(req: NextRequest) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(req);
   if (!guard.ok) return guard.response;
+  const limited = rateLimitResponse(req, guard.session.userId, 10, 60 * 1000, "admin-import");
+  if (limited) return limited;
 
   try {
     const formData = await req.formData();
@@ -33,11 +43,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Aucun fichier fourni" }, { status: 400 });
     }
 
-    // Validation extension
-    const lower = file.name.toLowerCase();
-    if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls") && !lower.endsWith(".json")) {
+    // Limite de taille AVANT lecture en mémoire (les fichiers de garde font < 1 Mo)
+    if (typeof file.size === "number" && file.size > MAX_IMPORT_SIZE) {
       return NextResponse.json(
-        { error: "Format non supporté. Utilisez .xlsx, .xls ou .json" },
+        { error: `Fichier trop volumineux (max ${Math.round(MAX_IMPORT_SIZE / 1024 / 1024)} Mo).` },
+        { status: 413 }
+      );
+    }
+
+    // Validation extension (formats réellement pris en charge par le parseur)
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith(".xlsx") && !lower.endsWith(".json")) {
+      return NextResponse.json(
+        { error: "Format non supporté. Utilisez .xlsx ou .json" },
         { status: 400 }
       );
     }
@@ -51,11 +69,12 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(archivePath, buffer);
 
-    // Parser le fichier
+    // Parser le fichier (l'archive est retirée si le fichier est invalide)
     let parsed: ParsedDutyFile;
     try {
       parsed = parseDutyFile(archivePath, file.name);
     } catch (e: any) {
+      await fs.unlink(archivePath).catch(() => {});
       return NextResponse.json(
         { error: `Erreur de parsing: ${e.message}` },
         { status: 400 }
@@ -63,8 +82,29 @@ export async function POST(req: NextRequest) {
     }
 
     if (parsed.weeks.length === 0) {
+      await fs.unlink(archivePath).catch(() => {});
       return NextResponse.json(
         { error: "Aucune semaine détectée dans le fichier." },
+        { status: 400 }
+      );
+    }
+
+    // Nettoyage des chaînes importées (longueurs bornées, caractères de contrôle retirés)
+    for (const week of parsed.weeks) {
+      week.pharmacies = week.pharmacies
+        .map((p) => ({
+          name: clip(p.name, 120) ?? "",
+          address: clip(p.address, 200),
+          phone1: clip(p.phone1, 30),
+          phone2: clip(p.phone2, 30),
+        }))
+        .filter((p) => p.name.length > 0);
+    }
+    parsed.weeks = parsed.weeks.filter((w) => w.pharmacies.length > 0);
+    if (parsed.weeks.length === 0) {
+      await fs.unlink(archivePath).catch(() => {});
+      return NextResponse.json(
+        { error: "Aucune pharmacie valide détectée dans le fichier." },
         { status: 400 }
       );
     }

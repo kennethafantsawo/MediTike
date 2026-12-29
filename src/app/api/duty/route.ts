@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getMondayUTC } from "@/lib/meditike/helpers";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
 
 /**
  * GET /api/duty
@@ -23,11 +24,19 @@ function getCached(key: string): any | null {
 }
 
 function setCached(key: string, data: any) {
+  // borne mémoire : au-delà de 64 semaines en cache, on retire la plus ancienne
+  if (cache.size >= 64) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
   cache.set(key, { data, expires: Date.now() + CACHE_TTL });
 }
 
 export async function GET(req: Request) {
   try {
+    // Limite de débit par IP (lecture publique, mise en cache 5 min)
+    const limited = rateLimitResponse(req as unknown as NextRequest, undefined, 240, 60 * 1000, "duty-get");
+    if (limited) return limited;
     const url = new URL(req.url);
     const weekParam = url.searchParams.get("week");
 

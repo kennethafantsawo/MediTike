@@ -92,3 +92,13 @@ download/MediTike-Cles-Secrets.md
 # Rendus intermédiaires du film (régénérables)
 scripts/video/**/*.wav
 download/MediTike-film-motion-design-1080p.mp4
+
+# Fichiers contenant identifiants/secrets : jamais versionnés (copies locales dans download/)
+download/env*
+download/02-seed.sql
+download/03-create-admin.sql
+download/04-pharmacy-users.sql
+download/*credential*
+download/*Comptes*
+*.keystore
+*.jks

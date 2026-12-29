@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { getSessionSecret } from "@/lib/meditike/env";
 import { setSession, getSession, clearSession, getClientIP } from "@/lib/meditike/session";
 import { normalizePhone, validatePassword } from "@/lib/meditike/helpers";
 import { rateLimit, getRateLimitIdentifier } from "@/lib/meditike/rate-limit";
@@ -31,6 +32,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Entrée invalide." }, { status: 400 });
     }
     const body = sanitizeRequestBody(rawBody);
+    // Fail closed : sans secret de session configuré (production), aucune création de compte
+    // ni connexion — évite les comptes orphelins et les sessions non signables.
+    if (!getSessionSecret()) {
+      return NextResponse.json(
+        { error: "Service temporairement indisponible : configuration de session manquante." },
+        { status: 503 }
+      );
+    }
     const { action, phone, password, fullName, pharmacyId } = body;
 
     if (!password) {

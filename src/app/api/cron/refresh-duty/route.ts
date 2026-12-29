@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getMondayUTC } from "@/lib/meditike/helpers";
+import { getCronSecret } from "@/lib/meditike/env";
+import crypto from "crypto";
+
+/** Comparaison en temps constant du secret cron (aucun secret de repli en production). */
+function isAuthorizedCron(req: NextRequest): boolean {
+  const expected = getCronSecret();
+  if (!expected) return false;
+  const given = req.headers.get("authorization") || "";
+  const a = Buffer.from(given);
+  const b = Buffer.from(`Bearer ${expected}`);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 /**
  * GET /api/cron/refresh-duty
@@ -16,8 +28,7 @@ import { getMondayUTC } from "@/lib/meditike/helpers";
 export async function GET(req: NextRequest) {
   try {
     const authHeader = req.headers.get("authorization");
-    const expectedSecret = process.env.CRON_SECRET || "meditike-cron-secret-dev";
-    if (authHeader !== `Bearer ${expectedSecret}`) {
+    if (!authHeader || !isAuthorizedCron(req)) {
       return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
     }
 

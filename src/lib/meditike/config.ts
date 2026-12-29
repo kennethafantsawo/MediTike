@@ -1,24 +1,19 @@
 /**
- * Configuration MediTike — secrets et constantes sensibles.
+ * Configuration MediTike — chemins, limites et identifiants sensibles.
+ * Aucun secret codé en dur : tout vient de l'environnement (voir lib/meditike/env.ts).
  */
 import path from "path";
+import { getAdminPath } from "@/lib/meditike/env";
 
-// URL admin secrète — DOIT être passée en variable d'env en production.
-// En dev: génère un token stable stocké dans .env si absent.
-function getAdminPath(): string {
-  const env = process.env.MEDITIKE_ADMIN_PATH;
-  if (env && env.length >= 12) return env;
-  // Default dev path — DO NOT use in production
-  return "admin-secret-dev-2024";
-}
-
+// URL admin secrète — MEDITIKE_ADMIN_PATH en production (sinon chemin aléatoire : admin injoignable)
 export const ADMIN_PATH = getAdminPath();
 export const UPLOADS_DIR = path.join(process.cwd(), "uploads");
-export const MAX_UPLOAD_SIZE = 2 * 1024 * 1024; // 2 Mo
+export const MAX_UPLOAD_SIZE = 2 * 1024 * 1024; // 2 Mo (photos)
+export const MAX_IMPORT_SIZE = 5 * 1024 * 1024; // 5 Mo (fichiers de garde xlsx/json)
 
-// Admin par défaut (créé au premier démarrage si absent)
+// Admin par défaut : uniquement via variables d'environnement, plus de mot de passe public.
 export const DEFAULT_ADMIN = {
-  phone: process.env.MEDITIKE_ADMIN_PHONE || "+22890000001",
-  password: process.env.MEDITIKE_ADMIN_PASSWORD || "AdminMediTike2024!",
+  phone: process.env.MEDITIKE_ADMIN_PHONE || "",
+  password: process.env.MEDITIKE_ADMIN_PASSWORD || "",
   fullName: "Administrateur MediTike",
 };

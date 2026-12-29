@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin, logAdminAction } from "@/lib/meditike/admin-guard";
 import { getMondayUTC } from "@/lib/meditike/helpers";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
+
+/** Coupe et nettoie une chaîne (contrôle des caractères, longueur max). */
+function clip(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const v = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+  return v || null;
+}
 
 /**
  * API d'administration des pharmacies de garde.
@@ -124,21 +132,23 @@ export async function GET(req: NextRequest) {
  * Ajoute une pharmacie de garde manuellement.
  */
 export async function POST(req: NextRequest) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(req);
   if (!guard.ok) return guard.response;
+  const limited = rateLimitResponse(req, guard.session.userId, 20, 60 * 1000, "admin-duty");
+  if (limited) return limited;
 
   try {
-    const body = await req.json();
-    const { name, address, phone1, phone2, weekStart } = body as {
+    const { name, address, phone1, phone2, weekStart } = (await req.json()) as {
       name?: string;
       address?: string;
       phone1?: string;
       phone2?: string;
       weekStart?: string;
     };
+    const cleanName = clip(name, 120);
 
     // Validations
-    if (!name || !name.trim()) {
+    if (!cleanName) {
       return NextResponse.json(
         { error: "Le nom de la pharmacie est requis." },
         { status: 400 }
@@ -163,15 +173,9 @@ export async function POST(req: NextRequest) {
     const weekEndDate = new Date(weekStartDate);
     weekEndDate.setUTCDate(weekStartDate.getUTCDate() + 7);
 
-    // Essayer de lier à une pharmacie enregistrée (par nom, insensible à la casse)
-    const existing = await db.pharmacy.findFirst({
-      where: { name: { equals: name.trim(), mode: "insensitive" } },
-    });
-
-    // Vérifier qu'une entrée n'existe pas déjà pour cette pharmacie + cette semaine
     const duplicate = await db.pharmacyDuty.findUnique({
       where: {
-        name_weekStart: { name: name.trim(), weekStart: weekStartDate },
+        name_weekStart: { name: cleanName, weekStart: weekStartDate },
       },
     });
     if (duplicate) {
@@ -184,13 +188,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Liaison à une pharmacie enregistrée par nom (comparaison insensible à la casse
+    // effectuée en JS : portable SQLite et PostgreSQL)
+    const registered = await db.pharmacy.findMany({ select: { id: true, name: true } });
+    const linked = registered.find((p) => p.name.trim().toLowerCase() === cleanName!.toLowerCase());
+
     const created = await db.pharmacyDuty.create({
       data: {
-        pharmacyId: existing?.id || null,
-        name: name.trim(),
-        address: address?.trim() || null,
-        phone1: phone1?.trim() || null,
-        phone2: phone2?.trim() || null,
+        pharmacyId: linked?.id || null,
+        name: cleanName,
+        address: clip(address, 200),
+        phone1: clip(phone1, 30),
+        phone2: clip(phone2, 30),
         weekStart: weekStartDate,
         weekEnd: weekEndDate,
         sourceFile: "ajout-manuel",
@@ -204,7 +213,7 @@ export async function POST(req: NextRequest) {
         dutyId: created.id,
         pharmacyName: created.name,
         weekStart: toISODate(weekStartDate),
-        linkedPharmacyId: existing?.id || null,
+        linkedPharmacyId: linked?.id || null,
       },
       req
     );
@@ -238,8 +247,10 @@ export async function POST(req: NextRequest) {
  * Supprime une entrée de garde spécifique.
  */
 export async function DELETE(req: NextRequest) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(req);
   if (!guard.ok) return guard.response;
+  const limited = rateLimitResponse(req, guard.session.userId, 60, 60 * 1000, "admin-duty");
+  if (limited) return limited;
 
   try {
     const id = req.nextUrl.searchParams.get("id");

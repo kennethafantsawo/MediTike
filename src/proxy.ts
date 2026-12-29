@@ -13,9 +13,12 @@ import type { NextRequest } from "next/server";
  * L'admin reste donc accessible uniquement via l'URL secrète, configurée
  * via la variable d'environnement.
  *
- * En dev (sans variable), on utilise un chemin par défaut.
+ * En dev (sans variable), on utilise un chemin par défaut ; en production sans
+ * variable, un chemin aléatoire par instance (l'admin devient injoignable : fail closed).
  */
-const ADMIN_PATH = process.env.MEDITIKE_ADMIN_PATH || "admin-secret-dev-2024";
+import { getAdminPath } from "@/lib/meditike/env";
+
+const ADMIN_PATH = getAdminPath();
 const INTERNAL_ADMIN_ROUTE = "/admin-internal-9k3m2x7p";
 
 export function proxy(request: NextRequest) {

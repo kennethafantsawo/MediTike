@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin, logAdminAction } from "@/lib/meditike/admin-guard";
 import { normalizePhone, validatePassword } from "@/lib/meditike/helpers";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
+import { sanitizeRequestBody } from "@/lib/meditike/sanitizer";
 import bcrypt from "bcryptjs";
+
+/** Coupe et nettoie une chaîne (contrôle des caractères, longueur max). */
+function clip(value: unknown, max: number): string {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
+}
 
 /**
  * GET /api/admin/pharmacies — liste toutes les pharmacies (admin)
@@ -31,11 +38,13 @@ export async function GET(req: NextRequest) {
  * Body: { name, phone1, phone2?, whatsapp?, address?, city?, district?, pharmacistPhone, pharmacistPassword, pharmacistFullName? }
  */
 export async function POST(req: NextRequest) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(req);
   if (!guard.ok) return guard.response;
 
   try {
-    const body = await req.json();
+    const limited = rateLimitResponse(req, guard.session.userId, 10, 60 * 1000, "admin-pharmacies");
+    if (limited) return limited;
+    const body = sanitizeRequestBody(await req.json());
     const {
       name,
       phone1,
@@ -50,7 +59,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // Validations
-    if (!name?.trim()) {
+    if (!name?.trim() || clip(name, 120).length === 0) {
       return NextResponse.json({ error: "Nom de la pharmacie requis" }, { status: 400 });
     }
     if (!phone1?.trim()) {

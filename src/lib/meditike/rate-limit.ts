@@ -5,6 +5,8 @@
  *
  * Pour une protection plus robuste, utiliser Upstash Redis (Vercel KV).
  */
+import { NextResponse } from "next/server";
+import { getClientIP } from "@/lib/meditike/session";
 
 interface RateLimitEntry {
   count: number;
@@ -64,14 +66,46 @@ export function rateLimit(
 /** Récupère l'identifiant pour le rate limit (IP ou session) */
 export function getRateLimitIdentifier(req: Request, sessionUserId?: string): string {
   if (sessionUserId) return `user:${sessionUserId}`;
+  return `ip:${getClientIP(req)}`;
+}
 
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return `ip:${xff.split(",")[0].trim()}`;
+/**
+ * Contrôle de débit « prêts à l'emploi » pour les routes : renvoie une réponse 429
+ * (avec Retry-After) si la limite est dépassée, sinon null.
+ * @param scope préfixe distinct par route (ex. "import", "settings")
+ */
+export function rateLimitResponse(
+  req: Request,
+  sessionUserId: string | undefined,
+  max: number,
+  windowMs: number = 60 * 1000,
+  scope: string = "default"
+): NextResponse | null {
+  const result = rateLimit(`${scope}:${getRateLimitIdentifier(req, sessionUserId)}`, { windowMs, max });
+  if (result.allowed) return null;
+  return NextResponse.json(
+    { error: "Trop de requêtes. Réessayez dans un instant." },
+    {
+      status: 429,
+      headers: { "Retry-After": String(Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000))) },
+    }
+  );
+}
 
-  const xri = req.headers.get("x-real-ip");
-  if (xri) return `ip:${xri}`;
-
-  return "ip:unknown";
+/**
+ * Protection CSRF défensive pour les routes mutatives authentifiées par cookie :
+ * si un en-tête Origin est présent, il doit désigner le même hôte que la requête.
+ * (SameSite=Lax bloque déjà les POST cross-site dans les navigateurs récents.)
+ */
+export function assertSameOrigin(req: Request): NextResponse | null {
+  const origin = req.headers.get("origin");
+  if (!origin) return null;
+  try {
+    if (new URL(origin).host === req.headers.get("host")) return null;
+  } catch {
+    /* origine malformée */
+  }
+  return NextResponse.json({ error: "Origine non autorisée" }, { status: 403 });
 }
 
 /** Nettoie périodiquement les entrées expirées (toutes les 5 minutes) */

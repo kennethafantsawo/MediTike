@@ -1,9 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
 
 /** GET /api/stats — returns public app statistics */
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const limited = rateLimitResponse(req as unknown as NextRequest, undefined, 120, 60 * 1000, "stats");
+    if (limited) return limited;
     const now = new Date();
     const [pharmacies, medications, cities, dutyToday] = await Promise.all([
       db.pharmacy.count(),

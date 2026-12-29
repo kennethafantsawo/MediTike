@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/meditike/session";
+import { getSession, setSession } from "@/lib/meditike/session";
 import bcrypt from "bcryptjs";
 import { validatePassword } from "@/lib/meditike/helpers";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
+import { sanitizeRequestBody } from "@/lib/meditike/sanitizer";
 
 /**
  * GET /api/client/settings — infos du client connecté
@@ -51,8 +53,10 @@ export async function PATCH(req: NextRequest) {
     if (!session || session.role !== "client") {
       return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
     }
+    const limited = rateLimitResponse(req, session.userId, 5, 60 * 1000, "client-settings");
+    if (limited) return limited;
 
-    const body = await req.json();
+    const body = sanitizeRequestBody(await req.json());
     const { action } = body;
 
     // ── Changer le mot de passe ───────────────────────────────────
@@ -93,6 +97,8 @@ export async function PATCH(req: NextRequest) {
         where: { id: session.userId },
         data: { passwordHash },
       });
+      // L'ancienne session est invalidée par l'empreinte du mot de passe : on en réémet une
+      await setSession({ userId: session.userId, phone: user.phone, fullName: user.fullName ?? undefined, pharmacyId: user.pharmacyId ?? null });
       return NextResponse.json({ ok: true });
     }
 

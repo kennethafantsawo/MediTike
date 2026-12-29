@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { requireAdmin, logAdminAction } from "@/lib/meditike/admin-guard";
+import { rateLimitResponse } from "@/lib/meditike/rate-limit";
+import { sanitizeRequestBody } from "@/lib/meditike/sanitizer";
 
 /** Génère un mot de passe temporaire aléatoire (12 caractères lisibles). */
 function generateTemporaryPassword(length: number = 12): string {
@@ -66,13 +68,15 @@ export async function GET(req: NextRequest) {
  *     le mot de passe en clair pour que l'admin puisse le communiquer.
  */
 export async function PATCH(req: NextRequest) {
-  const guard = await requireAdmin();
+  const guard = await requireAdmin(req);
   if (!guard.ok) return guard.response;
+  const limited = rateLimitResponse(req, guard.session.userId, 30, 60 * 1000, "admin-users");
+  if (limited) return limited;
 
-  const body = await req.json();
+  const body = sanitizeRequestBody(await req.json());
   const { userId, action } = body;
 
-  if (!userId || typeof userId !== "string") {
+  if (!userId || typeof userId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(userId)) {
     return NextResponse.json({ error: "Paramètres invalides" }, { status: 400 });
   }
 

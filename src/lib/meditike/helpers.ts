@@ -222,6 +222,16 @@ export function formatWeekRange(start: Date, end: Date): string {
   return `${fmt(start)} au ${fmt(end)}`;
 }
 
+/** Normalise une chaîne pour la recherche : sans accents, minuscules, espaces compressés. */
+export function normalizeSearch(input: string): string {
+  return input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Valide la force d'un mot de passe. Retourne null si OK, sinon un message d'erreur. */
 export function validatePassword(password: string): string | null {
   if (!password || password.length < 8) {
