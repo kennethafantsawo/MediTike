@@ -3,7 +3,7 @@
 # MediTike — Push vers GitHub
 # ============================================================
 # Le commit est déjà prêt dans le sandbox. Pour pousser vers
-# https://github.com/kenk4585-ops/MediTike.git, vous avez 2 options:
+# https://github.com/kennethafantsawo/MediTike.git, vous avez 2 options:
 #
 # ─── OPTION 1: GitHub Personal Access Token (recommandé) ──────
 # 1. Créez un token sur https://github.com/settings/tokens
@@ -15,7 +15,7 @@
 #
 # ─── OPTION 2: SSH (si vous avez une clé SSH configurée) ──────
 # 1. Changez l'URL remote en SSH:
-#    git remote set-url origin git@github.com:kenk4585-ops/MediTike.git
+#    git remote set-url origin git@github.com:kennethafantsawo/MediTike.git
 # 2. Poussez:
 #    git push -u origin main
 # ============================================================
@@ -34,14 +34,14 @@ echo ""
 # ─── OPTION 1: Token ───
 if [ -n "$GH_TOKEN" ]; then
   echo "🔑 Token GitHub détecté, configuration de l'URL remote..."
-  git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/kenk4585-ops/MediTike.git"
+  git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/kennethafantsawo/MediTike.git"
   echo "🚀 Push en cours..."
   git push -u origin main
   echo ""
   echo "✅ Push réussi !"
-  echo "🔗 https://github.com/kenk4585-ops/MediTike"
+  echo "🔗 https://github.com/kennethafantsawo/MediTike"
   # Nettoyer le token de l'URL pour sécurité
-  git remote set-url origin "https://github.com/kenk4585-ops/MediTike.git"
+  git remote set-url origin "https://github.com/kennethafantsawo/MediTike.git"
   exit 0
 fi
 
@@ -62,13 +62,13 @@ echo "    export GH_TOKEN=\"ghp_votre_token_ici\""
 echo "    bash scripts/push-to-github.sh"
 echo ""
 echo "  Option B (SSH):"
-echo "    git remote set-url origin git@github.com:kenk4585-ops/MediTike.git"
+echo "    git remote set-url origin git@github.com:kennethafantsawo/MediTike.git"
 echo "    bash scripts/push-to-github.sh"
 echo ""
 echo "  Option C (depuis votre machine locale):"
 echo "    # Téléchargez le bundle MediTike.bundle depuis le panneau de fichiers"
 echo "    git clone MediTike.bundle MediTike"
 echo "    cd MediTike"
-echo "    git remote set-url origin https://github.com/kenk4585-ops/MediTike.git"
+echo "    git remote set-url origin https://github.com/kennethafantsawo/MediTike.git"
 echo "    git push -u origin main"
 exit 1

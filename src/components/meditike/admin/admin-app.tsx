@@ -491,7 +491,7 @@ function ImportTab() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setResult(data);
-      toast.success(`${data.weeksImported} semaines importées, ${data.pharmaciesImported} pharmacies`);
+      toast.success(`${data.weeksImported} semaines traitées (${data.pharmaciesCreated} nouvelles, ${data.pharmaciesUpdated} mises à jour)`);
       // Recharger les semaines disponibles après import
       if (selectedWeek) loadDuties(selectedWeek);
     } catch (err: any) {
@@ -604,20 +604,28 @@ function ImportTab() {
       {result && (
         <div className="bg-white rounded-2xl border border-border p-5 mb-6">
           <h3 className="font-display font-bold text-sm mb-3 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> Import réussi</h3>
-          <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
             <div className="bg-emerald-50 rounded-xl p-3">
               <p className="font-display font-extrabold text-2xl text-emerald-700">{result.weeksImported}</p>
               <p className="text-[10px] text-muted-foreground">semaines</p>
             </div>
             <div className="bg-amber-50 rounded-xl p-3">
-              <p className="font-display font-extrabold text-2xl text-amber-700">{result.pharmaciesImported}</p>
-              <p className="text-[10px] text-muted-foreground">entrées pharmacies</p>
+              <p className="font-display font-extrabold text-2xl text-amber-700">{result.pharmaciesCreated ?? result.pharmaciesImported}</p>
+              <p className="text-[10px] text-muted-foreground">nouvelles entrées</p>
+            </div>
+            <div className="bg-sky-50 rounded-xl p-3">
+              <p className="font-display font-extrabold text-2xl text-sky-700">{result.pharmaciesUpdated ?? 0}</p>
+              <p className="text-[10px] text-muted-foreground">mises à jour</p>
             </div>
             <div className="bg-orange-50 rounded-xl p-3">
               <p className="font-display font-extrabold text-2xl text-orange-700">{result.errors.length}</p>
               <p className="text-[10px] text-muted-foreground">erreurs</p>
             </div>
           </div>
+          <p className="text-[11px] text-muted-foreground mb-4">
+            Les données existantes sont conservées : les nouvelles semaines s’ajoutent à la suite des anciennes, sans rien effacer.
+            {result.duplicatesIgnored > 0 && ` ${result.duplicatesIgnored} doublon(s) ignoré(s) dans le fichier.`}
+          </p>
           <details className="text-xs">
             <summary className="cursor-pointer font-bold text-muted-foreground">Voir le détail ({result.parsed.weeksPreview.length} semaines)</summary>
             <div className="mt-2 space-y-1 max-h-60 overflow-y-auto">

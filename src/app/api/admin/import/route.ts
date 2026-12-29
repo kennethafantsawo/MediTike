@@ -13,9 +13,14 @@ import path from "path";
  * Le fichier est:
  * - Sauvegardé dans /uploads/duty/ pour archive
  * - Parsé (xlsx ou json selon l'extension)
- * - Toutes les semaines sont insérées en DB (upsert par [name, weekStart])
+ * - Les semaines sont AJOUTÉES à la liste existante (aucune suppression):
+ *     • une entrée déjà présente (même nom + même semaine) est mise à jour
+ *     • une entrée inconnue est insérée à la suite des existantes
+ *   Les anciennes semaines déjà en base sont donc conservées, et les
+ *   nouvelles semaines s'ajoutent à la fin de la liste.
  *
- * Réponse: { ok, fileName, weeksImported, pharmaciesImported, errors[] }
+ * Réponse: { ok, fileName, weeksImported, pharmaciesImported, pharmaciesCreated,
+ *            pharmaciesUpdated, duplicatesIgnored, errors[] }
  */
 export async function POST(req: NextRequest) {
   const guard = await requireAdmin();
@@ -64,37 +69,87 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Insérer en DB
+    // Insérer en DB — MODE AJOUT : rien n'est supprimé, les nouvelles
+    // semaines s'ajoutent à la suite des anciennes.
     let weeksImported = 0;
     let pharmaciesImported = 0;
+    let pharmaciesCreated = 0;
+    let pharmaciesUpdated = 0;
+    let duplicatesIgnored = 0;
     const errors: string[] = [];
+
+    // Index des pharmacies enregistrées (nom normalisé → id), une seule requête
+    // pour tout l'import. Comparaison insensible à la casse faite en JS :
+    // portable SQLite (sandbox/Android) et PostgreSQL (production Supabase).
+    const registeredPharmacies = await db.pharmacy.findMany({
+      select: { id: true, name: true },
+    });
+    const pharmacyByName = new Map(
+      registeredPharmacies.map((p) => [p.name.trim().toLowerCase(), p.id])
+    );
 
     for (const week of parsed.weeks) {
       try {
-        // Supprimer les entrées existantes pour cette semaine (remplacement)
-        await db.pharmacyDuty.deleteMany({
+        // Entrées de garde déjà présentes pour cette semaine (une seule requête).
+        // Elles sont mises à jour si le fichier les contient à nouveau ;
+        // celles absentes du fichier sont conservées telles quelles.
+        const existingEntries = await db.pharmacyDuty.findMany({
           where: { weekStart: week.weekStart },
+          select: { id: true, name: true, pharmacyId: true },
         });
+        const dutyByName = new Map(
+          existingEntries.map((e) => [e.name.trim().toLowerCase(), e])
+        );
+        // Noms déjà traités dans CE fichier pour cette semaine
+        // (protège contre les doublons au sein du fichier, au 1er import
+        // comme au re-import : seule la première occurrence est retenue)
+        const seenInFile = new Set<string>();
 
-        // Insérer les pharmacies
         for (const pharma of week.pharmacies) {
-          // Essayer de lier à une pharmacie enregistrée par nom
-          const existing = await db.pharmacy.findFirst({
-            where: { name: { equals: pharma.name, mode: "insensitive" } },
-          });
+          const key = pharma.name.trim().toLowerCase();
 
-          await db.pharmacyDuty.create({
-            data: {
-              pharmacyId: existing?.id || null,
-              name: pharma.name,
-              address: pharma.address,
-              phone1: pharma.phone1,
-              phone2: pharma.phone2,
-              weekStart: week.weekStart,
-              weekEnd: week.weekEnd,
-              sourceFile: file.name,
-            },
-          });
+          if (seenInFile.has(key)) {
+            // Doublon au sein du fichier : déjà traité, on ignore
+            duplicatesIgnored++;
+            continue;
+          }
+          seenInFile.add(key);
+
+          const linkedPharmacyId = pharmacyByName.get(key) || null;
+          const existingDuty = dutyByName.get(key);
+
+          if (existingDuty) {
+            // Entrée déjà présente pour cette semaine : on met à jour ses infos
+            await db.pharmacyDuty.update({
+              where: { id: existingDuty.id },
+              data: {
+                pharmacyId: linkedPharmacyId || existingDuty.pharmacyId,
+                name: pharma.name,
+                address: pharma.address,
+                phone1: pharma.phone1,
+                phone2: pharma.phone2,
+                weekStart: week.weekStart,
+                weekEnd: week.weekEnd,
+                sourceFile: file.name,
+              },
+            });
+            pharmaciesUpdated++;
+          } else {
+            // Nouvelle entrée : AJOUT à la suite de la liste existante
+            await db.pharmacyDuty.create({
+              data: {
+                pharmacyId: linkedPharmacyId,
+                name: pharma.name,
+                address: pharma.address,
+                phone1: pharma.phone1,
+                phone2: pharma.phone2,
+                weekStart: week.weekStart,
+                weekEnd: week.weekEnd,
+                sourceFile: file.name,
+              },
+            });
+            pharmaciesCreated++;
+          }
           pharmaciesImported++;
         }
         weeksImported++;
@@ -110,6 +165,9 @@ export async function POST(req: NextRequest) {
         fileName: file.name,
         weeksImported,
         pharmaciesImported,
+        pharmaciesCreated,
+        pharmaciesUpdated,
+        duplicatesIgnored,
         errorsCount: errors.length,
       },
       req
@@ -121,6 +179,9 @@ export async function POST(req: NextRequest) {
       archiveName,
       weeksImported,
       pharmaciesImported,
+      pharmaciesCreated,
+      pharmaciesUpdated,
+      duplicatesIgnored,
       errors,
       parsed: {
         fileName: parsed.fileName,
