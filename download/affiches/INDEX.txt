@@ -1,0 +1,33 @@
+MediTike — affiches réseaux sociaux (25)
+Format : 1080×1350 (4:5, Instagram / Facebook / WhatsApp status) · JPEG qualité 92 · fond vert de marque
+Conseil : publiez 2-3 affiches par semaine en alternant fonction / confiance / CTA ;
+ajoutez une légende courte et le lien medi-tike.vercel.app.
+
+fichier                                   message
+MediTike-affiche-01-nuit-a-lome.jpg        Accroche émotionnelle — 23:47, enfant fiévreux (nuit à Lomé)
+MediTike-affiche-02-ou-trouver.jpg         Le problème — où trouver un médicament à cette heure ?
+MediTike-affiche-03-med-itike.jpg          Révélation de marque — La santé, au bon endroit
+MediTike-affiche-04-recherche-prix.jpg     Fonction — recherche, prix exact en FCFA (écran résultats)
+MediTike-affiche-05-recherche-simple.jpg   Fonction — recherche par nom / principe actif / marque
+MediTike-affiche-06-garde-temps-reel.jpg   Fonction — pharmacies de garde en temps réel (carte)
+MediTike-affiche-07-garde-liste.jpg        Fonction — liste du tour de garde de la semaine
+MediTike-affiche-08-une-demande.jpg        Fonction — une seule demande suffit (formulaire)
+MediTike-affiche-09-notifies.jpg           Fonction — tous les pharmaciens partenaires notifiés
+MediTike-affiche-10-reponses.jpg           Fonction — réponses en quelques minutes, avec leur prix
+MediTike-affiche-11-whatsapp.jpg           Fonction — appel ou WhatsApp en un clic
+MediTike-affiche-12-trois-etapes.jpg       Synthèse — 3 étapes, 30 secondes (line-up de 3 téléphones)
+MediTike-affiche-13-donnees.jpg            Confiance — vos données restent les vôtres (bouclier)
+MediTike-affiche-14-72h.jpg                Confiance — ordonnances effacées après 72 h
+MediTike-affiche-15-30s.jpg                Promesse — le temps d’une demande : 30 secondes
+MediTike-affiche-16-comment-ca-marche.jpg  Tutoriel — comment ça marche en 3 étapes
+MediTike-affiche-17-telecharger.jpg        CTA — télécharger l’application (Android + web)
+MediTike-affiche-18-inscription.jpg        CTA — inscription gratuite
+MediTike-affiche-19-n1-togo.jpg            Positionnement — N°1 au Togo, pharmacies de garde en temps réel
+MediTike-affiche-20-pharmaciens.jpg        B2B — pharmaciens, rejoignez le réseau (contact)
+MediTike-affiche-21-sans-detour.jpg        Promesse — sans perte de temps, sans détour
+MediTike-affiche-22-produits.jpg           Recherche — exemples de médicaments courants
+MediTike-affiche-23-nuits.jpg              Émotion — pour les nuits où chaque minute compte
+MediTike-affiche-24-lome.jpg               Identité — fait au Togo, pour le Togo
+MediTike-affiche-25-ordonnance.jpg         Fonction — ordonnance en photo, protégée puis effacée
+
+Régénérer/adapter : scripts/affiches/posters.js puis node scripts/affiches/render.mjs

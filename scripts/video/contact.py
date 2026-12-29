@@ -7,7 +7,7 @@ src, out_prefix = sys.argv[1], sys.argv[2]
 cols, rows = int(sys.argv[3]) if len(sys.argv) > 3 else 3, int(sys.argv[4]) if len(sys.argv) > 4 else 3
 tw = int(sys.argv[5]) if len(sys.argv) > 5 else 640
 th = tw * 9 // 16
-files = sorted(glob.glob(os.path.join(src, '*.png')))
+ext = os.environ.get('EXT', '*.png'); files = sorted(glob.glob(os.path.join(src, ext)))
 if len(sys.argv) > 6:  # liste explicite de noms
     files = [os.path.join(src, f) for f in sys.argv[6].split(',')]
 font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
