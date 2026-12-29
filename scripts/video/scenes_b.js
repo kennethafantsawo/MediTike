@@ -3,6 +3,7 @@
 
 const PHONE_X = 1180, PHONE_Y = 600;   // position monde du téléphone héros (scale 1)
 // Coordonnées monde d'un point de l'écran logique du téléphone
+const fmtFCFA = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const pw = (lx, ly, sc = 1, cx = PHONE_X, cy = PHONE_Y) => ({ x: cx - 180 * sc + lx * sc, y: cy - 390 * sc + ly * sc });
 
 /* ───────── écrans du téléphone (repère 360×780) ───────── */
@@ -76,8 +77,8 @@ function drawSearchScreen(ctx, lt) {
         // prix (compteur)
         const price = Math.round(r[2] * easeOutCubic(prog(lt, 7.6 + i * 0.22, 8.6 + i * 0.22)));
         ctx.fillStyle = selected ? PAL.emDeep : PAL.uiInk; ctx.font = font(700, selected ? 19 : 17, UI);
-        ctx.fillText(`${price.toLocaleString('fr-FR')} FCFA`, 14, 215 + i * 118 + 78);
-        if (selected) { ctx.fillStyle = PAL.gold; rr(ctx, 14, 215 + i * 118 + 90, measure(ctx, `${price.toLocaleString('fr-FR')} FCFA`), 3, 1.5); ctx.fill(); }
+        ctx.fillText(`${fmtFCFA(price)} FCFA`, 14, 215 + i * 118 + 78);
+        if (selected) { ctx.fillStyle = PAL.gold; rr(ctx, 14, 215 + i * 118 + 90, measure(ctx, `${fmtFCFA(price)} FCFA`), 3, 1.5); ctx.fill(); }
         rr(ctx, 230, 215 + i * 118 + 60, 76, 24, 12); ctx.fillStyle = 'rgba(31,163,108,0.12)'; ctx.fill();
         ctx.fillStyle = PAL.emDeep; ctx.font = font(700, 11, UI); ctx.textAlign = 'center'; ctx.fillText('EN STOCK', 268, 215 + i * 118 + 72); ctx.textAlign = 'left';
         // petites barres de stock
@@ -424,7 +425,7 @@ function drawAnswersScreen(ctx, lt, final) {
       ctx.fillStyle = PAL.emDeep; ctx.fillRect(36, 156 + i * 150 + 22, 4, 24); ctx.fillRect(26, 156 + i * 150 + 32, 24, 4);
       ctx.fillStyle = PAL.uiInk; ctx.font = font(700, 14, UI); ctx.textBaseline = 'middle'; ctx.fillText(a[0], 66, 156 + i * 150 + 28);
       ctx.fillStyle = PAL.uiDim; ctx.font = font(500, 11, UI); ctx.fillText(a[1], 66, 156 + i * 150 + 48);
-      ctx.fillStyle = PAL.uiInk; ctx.font = font(700, 18, UI); ctx.fillText(`${a[2].toLocaleString('fr-FR')} FCFA`, 14, 156 + i * 150 + 84);
+      ctx.fillStyle = PAL.uiInk; ctx.font = font(700, 18, UI); ctx.fillText(`${fmtFCFA(a[2])} FCFA`, 14, 156 + i * 150 + 84);
       if (chosen) { rr(ctx, 200, 156 + i * 150 + 70, 106, 22, 11); ctx.fillStyle = PAL.gold; ctx.fill(); ctx.fillStyle = '#0E2A1E'; ctx.font = font(800, 10, UI); ctx.textAlign = 'center'; ctx.fillText('LE MOINS CHER', 253, 156 + i * 150 + 81); ctx.textAlign = 'left'; }
       // boutons
       const bp = final ? 1 : prog(lt, 4.0 + i * 0.08, 4.4 + i * 0.08);

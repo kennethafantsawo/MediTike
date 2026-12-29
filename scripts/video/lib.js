@@ -452,7 +452,9 @@ function uiCard(ctx, x, y, w, h, p, draw) {
   rr(ctx, x, y, w, h, 16);
   ctx.fillStyle = '#FFFFFF'; ctx.fill();
   ctx.strokeStyle = PAL.uiLine; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.save(); rr(ctx, x, y, w, h, 16); ctx.clip(); draw(); ctx.restore();
+  // Le contenu est dessiné en coordonnées relatives à la colonne de la carte
+  // (x = 0 ⇒ bord gauche de la carte) : évite de rogner les 1ʳᵉˢ lettres.
+  ctx.save(); rr(ctx, x, y, w, h, 16); ctx.clip(); ctx.translate(x, 0); draw(); ctx.restore();
   ctx.restore();
 }
 
