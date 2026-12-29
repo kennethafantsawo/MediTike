@@ -88,3 +88,7 @@ server.log
 # Ne pas l'ajouter au gitignore
 
 download/MediTike-Cles-Secrets.md
+
+# Rendus intermédiaires du film (régénérables)
+scripts/video/**/*.wav
+download/MediTike-film-motion-design-1080p.mp4

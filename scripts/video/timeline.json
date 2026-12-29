@@ -1,0 +1,61 @@
+{
+  "voice": "fr-FR-YvetteNeural",
+  "rate": "-4%",
+  "segments": [
+    {
+      "id": "s0_hook",
+      "text": "Lomé, vingt-trois heures quarante-sept. Votre enfant a de la fièvre.",
+      "dur": 5.904,
+      "file": "s0_hook.wav"
+    },
+    {
+      "id": "s1_problem",
+      "text": "La pharmacie du quartier est fermée. Où trouver le médicament, à cette heure-ci ?",
+      "dur": 6.12,
+      "file": "s1_problem.wav"
+    },
+    {
+      "id": "s2_reveal",
+      "text": "Méditik. La santé, au bon endroit.",
+      "dur": 4.464,
+      "file": "s2_reveal.wav"
+    },
+    {
+      "id": "s3a_search",
+      "text": "Recherchez votre médicament par son nom, son principe actif ou sa marque. Méditik scanne en direct les officines partenaires et vous montre où il est disponible, avec son prix exact en francs CFA.",
+      "dur": 13.104,
+      "file": "s3a_search.wav"
+    },
+    {
+      "id": "s3b_duty",
+      "text": "Besoin d'une pharmacie de garde ce soir ? Elles sont toutes là, en temps réel.",
+      "dur": 6.12,
+      "file": "s3b_duty.wav"
+    },
+    {
+      "id": "s3c_request",
+      "text": "Médicament introuvable ? Une seule demande suffit. Tous les pharmaciens partenaires sont notifiés.",
+      "dur": 8.04,
+      "file": "s3c_request.wav"
+    },
+    {
+      "id": "s3d_answer",
+      "text": "Ils répondent en quelques minutes. Vous choisissez, vous appelez, ou vous écrivez sur WhatsApp. Et vous repartez avec votre traitement.",
+      "dur": 9.576,
+      "file": "s3d_answer.wav"
+    },
+    {
+      "id": "s4_trust",
+      "text": "Vos données restent les vôtres. Prescriptions protégées, et effacées après soixante-douze heures.",
+      "dur": 6.96,
+      "file": "s4_trust.wav"
+    },
+    {
+      "id": "s5_cta",
+      "text": "Méditik. Téléchargez l'application, ou rendez-vous sur méditik point vercel point app.",
+      "dur": 7.104,
+      "file": "s5_cta.wav"
+    }
+  ],
+  "vo_total": 67.392
+}

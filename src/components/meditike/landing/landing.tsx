@@ -186,11 +186,11 @@ export function Landing({ onAuthed }: LandingProps) {
             <div className="text-center mb-10">
               <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/80 border border-amber-300/50 rounded-full text-xs font-bold text-amber-800 uppercase tracking-wider mb-4 shadow-sm">
-                <Film className="w-3.5 h-3.5" /> Le film · 30 secondes
+                <Film className="w-3.5 h-3.5" /> Le film · 75 secondes
               </motion.div>
               <motion.h2 initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}
                 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-                MediTike, <span className="text-gradient-brand">en 30 secondes</span>
+                MediTike, <span className="text-gradient-brand">en 75 secondes</span>
               </motion.h2>
               <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
                 className="mt-3 text-muted-foreground max-w-2xl mx-auto">
@@ -204,21 +204,21 @@ export function Landing({ onAuthed }: LandingProps) {
                 <video
                   ref={filmRef}
                   className="absolute inset-0 w-full h-full object-cover"
-                  src="/video/meditike-film-30s.mp4"
-                  poster="/video/meditike-film-30s-poster.jpg"
+                  src="/video/meditike-film.mp4"
+                  poster="/video/meditike-film-poster.jpg"
                   preload="none"
                   playsInline
                   controls={filmPlaying}
                   onPlay={() => setFilmPlaying(true)}
                   onPause={() => setFilmPlaying(false)}
                   onEnded={() => setFilmPlaying(false)}
-                  aria-label="Film explicatif MediTike (30 secondes)"
+                  aria-label="Film explicatif MediTike (75 secondes)"
                 />
                 {!filmPlaying && (
                   <button
                     type="button"
                     onClick={playFilm}
-                    aria-label="Lire le film MediTike (30 secondes)"
+                    aria-label="Lire le film MediTike (75 secondes)"
                     className="group absolute inset-0 flex items-center justify-center bg-gradient-to-t from-emerald-950/70 via-emerald-950/10 to-emerald-950/30 transition-colors hover:from-emerald-950/60"
                   >
                     <span className="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full brand-gradient text-white shadow-2xl shadow-emerald-950/60 ring-8 ring-white/15 transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
@@ -237,7 +237,7 @@ export function Landing({ onAuthed }: LandingProps) {
 
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
               className="mt-5 text-center text-xs text-muted-foreground">
-              30 secondes · avec voix et musique · à regarder avec le son
+              75 secondes · motion design, voix-off et musique · à regarder avec le son
             </motion.p>
           </div>
         </section>
