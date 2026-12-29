@@ -76,7 +76,6 @@ server.log
 *.swp
 
 # Capacitor (build mobile — généré, pas versionné)
-/android/
 /ios/
 .gradle/
 
@@ -102,3 +101,20 @@ download/*credential*
 download/*Comptes*
 *.keystore
 *.jks
+
+# Outils de build Android (SDK, Gradle) : jamais versionnés
+.android-sdk/
+.gradle-home/
+android/.gradle/
+android/app/build/
+android/build/
+android/.idea/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+
+# Bundle web Capacitor (généré)
+out/
+
+download/*keystore*
+
+.jdk/

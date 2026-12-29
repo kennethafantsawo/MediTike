@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MediTike</string>
+    <string name="title_activity_main">MediTike</string>
+    <string name="package_name">tg.meditike.app</string>
+    <string name="custom_url_scheme">tg.meditike.app</string>
+</resources>

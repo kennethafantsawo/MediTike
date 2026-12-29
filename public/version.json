@@ -1,7 +1,7 @@
 {
-  "version": "v1.9",
-  "versionCode": 4,
+  "version": "v2.0",
+  "versionCode": 5,
   "apkUrl": "/MediTike.apk",
-  "releaseNotes": "Permissions Android + connexion pharmacien + chat + notifications",
-  "releaseDate": "2026-07-06"
+  "releaseNotes": "Film MediTike (55 s), sécurité renforcée : sessions liées au compte, limites de débit, protection des données ; recherche de médicaments stabilisée",
+  "releaseDate": "2026-12-29"
 }
