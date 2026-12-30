@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="lge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ed184"/><stop offset="0.55" stop-color="#1a6b4a"/><stop offset="1" stop-color="#0f5132"/></linearGradient>
+  <linearGradient id="lgeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b973"/><stop offset="1" stop-color="#8a6f42"/></linearGradient>
+</defs>
+<path d="M512 72 C330 72 190 212 190 392 C190 540 310 650 512 952 C714 650 834 540 834 392 C834 212 694 72 512 72 Z" fill="url(#lge)"/>
+<path d="M400 150 C310 190 250 280 236 392" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="14" stroke-linecap="round"/>
+<path d="M466 238 h92 v110 h110 v92 h-110 v110 h-92 v-110 h-110 v-92 h110 z" fill="#f5f0e4"/>
+<circle cx="512" cy="900" r="30" fill="url(#lgeg)"/>
+</svg>
