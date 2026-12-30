@@ -1,7 +1,7 @@
 {
-  "version": "v2.1.0",
-  "versionCode": 6,
+  "version": "v2.1.1",
+  "versionCode": 7,
   "apkUrl": "/MediTike.apk",
-  "releaseNotes": "Application native MediTike : interface embarquée aux couleurs du site, recherche, pharmacies de garde, demandes et réponses, notifications",
+  "releaseNotes": "Retour au design MediTike connu : l'app charge directement le site. Connexion corrigée (sessions natives).",
   "releaseDate": "2026-12-30"
 }

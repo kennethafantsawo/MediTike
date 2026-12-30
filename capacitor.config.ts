@@ -1,24 +1,32 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * Configuration Capacitor pour MediTike — application native (interface embarquée).
+ * Configuration Capacitor pour MediTike — mode hybride éprouvé :
+ * l'application charge DIRECTEMENT le site MediTike (https://medi-tike.vercel.app)
+ * dans la WebView. C'est le design historique de l'app : l'interface connue des
+ * utilisateurs, les mises à jour du site sans republier d'APK.
  *
- * - webDir "out" : l'interface mobile spécifique (mobile-app/) est EMBARQUÉE dans l'APK :
- *   la coque fonctionne hors ligne, seules les données viennent de l'API du site.
- * - CapacitorHttp : les requêtes passent par la couche native (pas de contrainte CORS,
- *   cookies de session HTTP-only gérés nativement).
- * - Modules natifs : notifications locales, splash, barre d'état aux couleurs de marque.
+ * - server.url : le site est l'app (origine https://medi-tike.vercel.app → aucune
+ *   contrainte CORS, sessions cookies natives au WebView, tout fonctionne).
+ * - allowNavigation : navigation restreinte au domaine MediTike (les liens externes
+ *   s'ouvrent dans le navigateur système).
+ * - Marque : splash + icônes générées, barre d'état vert profond (styles.xml).
  *
- * L'API distante est définie dans mobile-app/app.js (constante API).
+ * (Une interface embarquée alternative existe dans mobile-app/ mais n'est PAS
+ * utilisée par cet APK : mode abandonné — requêtes cross-origin sans cookies natifs.)
  */
 const config: CapacitorConfig = {
   appId: "tg.meditike.app",
   appName: "MediTike",
   webDir: "out",
-  backgroundColor: "#06180f",
+  backgroundColor: "#0f5132",
   server: {
-    androidScheme: "https",
+    // URL de production Vercel — l'APK charge l'app depuis ici
+    url: "https://medi-tike.vercel.app",
     cleartext: false,
+    androidScheme: "https",
+    // Sécurité : navigation restreinte au domaine Vercel uniquement
+    allowNavigation: ["medi-tike.vercel.app", "*.vercel.app"],
   },
   android: {
     allowMixedContent: false,
@@ -30,12 +38,9 @@ const config: CapacitorConfig = {
     scrollEnabled: true,
   },
   plugins: {
-    CapacitorHttp: {
-      enabled: true,
-    },
     SplashScreen: {
-      launchShowDuration: 1800,
-      backgroundColor: "#06180f",
+      launchShowDuration: 3000,
+      backgroundColor: "#0f5132",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
