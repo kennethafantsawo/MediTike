@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#06180f">
+<title>MediTike</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <!-- bandeau hors ligne -->
+  <div id="offline" class="offline hidden">
+    <span>Service MediTike injoignable. Vérifiez votre connexion Internet.</span>
+    <button id="retry" class="link">Réessayer</button>
+  </div>
+
+  <main id="view" class="view"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Recherche</span>
+    </button>
+    <button class="tab" data-tab="duty">
+      <svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><path d="M9.5 10h5M12 7.5v5"/></svg><span>Garde</span>
+    </button>
+    <button class="tab" data-tab="requests">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg><span>Demandes</span>
+    </button>
+    <button class="tab" data-tab="account">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></svg><span>Compte</span>
+    </button>
+  </nav>
+</div>
+
+<!-- feuille « nouvelle demande » -->
+<div id="sheet-backdrop" class="backdrop hidden"></div>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Nouvelle demande">
+  <div class="sheet-handle"></div>
+  <h2 class="sheet-title">Nouvelle demande</h2>
+  <p class="sheet-sub">Décrivez le médicament recherché : les pharmacies partenaires en sont notifiées et vous répondent avec leur prix.</p>
+  <label class="field"><span>Médicament</span><input id="req-product" type="text" placeholder="Ex. Amoxicilline 500 mg" maxlength="200" autocomplete="off"></label>
+  <label class="field"><span>Précision (facultatif)</span><textarea id="req-note" rows="3" maxlength="600" placeholder="Dosage, forme, quantité…"></textarea></label>
+  <p class="field-error hidden" id="req-error"></p>
+  <button id="req-send" class="btn btn-primary btn-block">Envoyer aux pharmacies de garde</button>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

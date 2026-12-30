@@ -1,28 +1,24 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * Configuration Capacitor pour MediTike.
+ * Configuration Capacitor pour MediTike — application native (interface embarquée).
  *
- * Mode hybride : l'APK charge l'app depuis l'URL Vercel (webview).
- * Avantages :
- * - Pas besoin d'export statique (préserve routes API + proxy)
- * - Mises à jour automatiques (pas besoin de republisher l'APK)
- * - L'APK est un wrapper natif avec accès aux fonctionnalités mobiles
+ * - webDir "out" : l'interface mobile spécifique (mobile-app/) est EMBARQUÉE dans l'APK :
+ *   la coque fonctionne hors ligne, seules les données viennent de l'API du site.
+ * - CapacitorHttp : les requêtes passent par la couche native (pas de contrainte CORS,
+ *   cookies de session HTTP-only gérés nativement).
+ * - Modules natifs : notifications locales, splash, barre d'état aux couleurs de marque.
  *
- * Pour changer l'URL de production, modifiez server.androidScheme + url ci-dessous.
+ * L'API distante est définie dans mobile-app/app.js (constante API).
  */
 const config: CapacitorConfig = {
   appId: "tg.meditike.app",
   appName: "MediTike",
   webDir: "out",
-  backgroundColor: "#0f5132",
+  backgroundColor: "#06180f",
   server: {
-    // URL de production Vercel — l'APK charge l'app depuis ici
-    url: "https://medi-tike.vercel.app",
-    cleartext: false,
     androidScheme: "https",
-    // ─── Sécurité : navigation restreinte au domaine Vercel uniquement ───
-    allowNavigation: ["medi-tike.vercel.app", "*.vercel.app"],
+    cleartext: false,
   },
   android: {
     allowMixedContent: false,
@@ -34,9 +30,12 @@ const config: CapacitorConfig = {
     scrollEnabled: true,
   },
   plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
     SplashScreen: {
-      launchShowDuration: 3000,
-      backgroundColor: "#0f5132",
+      launchShowDuration: 1800,
+      backgroundColor: "#06180f",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
